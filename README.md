@@ -15,7 +15,7 @@ Each curve is the model itself: its answer for every mark from 35 to 100. It run
 
 Checked on 43 students it had never seen:
 
-| | |
+| What was checked | Result |
 |---|---|
 | Right answers | **36 of 43** (84%) |
 | Always answering "placed" | 31 of 43 |
