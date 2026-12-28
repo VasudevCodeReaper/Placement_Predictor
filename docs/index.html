@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Placed or not?</title>
+  <meta name="description" content="Drag a student's marks and watch a trained model change its mind. Runs in your browser.">
+  <meta name="theme-color" content="#f3f5f0">
+  <meta property="og:title" content="Placed or not?">
+  <meta property="og:description" content="Drag a student's marks and watch a trained model change its mind.">
+  <meta property="og:image" content="https://vasudevcodereaper.github.io/Placement_Predictor/img/page.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2310201a'/><path d='M4 22H12V15H20V8H28' fill='none' stroke='%23b7f34a' stroke-width='3'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <span>Placement Predictor</span>
+    <a href="https://github.com/VasudevCodeReaper/Placement_Predictor">Code on GitHub</a>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Placed or not?</h1>
+      <p>Drag a dot. Each curve is the trained model's answer for every mark from 35 to 100, worked out live in your browser.</p>
+    </div>
+
+    <section class="board" aria-label="Marks">
+      <div class="scale" aria-hidden="true"><span>100%</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+      <div class="marks" id="marks"></div>
+      <div class="level" aria-hidden="true"></div>
+      <div class="answer">
+        <p class="number"><span id="number">1</span><small>%</small></p>
+        <div class="words" id="words">
+          <p class="verdict" id="verdict"></p>
+          <p class="switches" id="switches"></p>
+        </div>
+      </div>
+      <p class="dips"><b>Why do some curves dip?</b> It learned from only 172 students, so part of what it learned is noise, not advice.</p>
+      <p class="hidden" id="spoken" role="status"></p>
+    </section>
+
+    <section class="more">
+      <h2>Six more things it looks at</h2>
+      <p>The dot shows what the answer would be with that option.</p>
+      <div class="choices" id="choices"></div>
+    </section>
+
+    <section class="test">
+      <h2>43 students it had never seen</h2>
+      <p id="score"></p>
+      <div class="strip" id="strip"></div>
+    </section>
+
+    <section class="notes">
+      <p><b>Gender is in the data,</b> so the model uses it. That says something about those placements, not about how hiring should work.</p>
+      <p><b>No question about the degree type.</b> It made no difference to the model, so this page leaves it out.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>XGBoost, 300 small trees. Nothing you enter leaves this page.</span>
+    <a href="https://vasudevcodereaper.github.io">Vasudev Varshney</a>
+  </footer>
+
+  <script src="model.js"></script>
+  <script src="test.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

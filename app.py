@@ -1,106 +1,72 @@
-from flask import Flask, render_template, request
-import pandas as pd
+"""
+Shows the page in docs/ and answers the same question as an API.
+
+python app.py, then open http://127.0.0.1:5000
+"""
+from pathlib import Path
+
 import joblib
+import pandas as pd
+from flask import Flask, jsonify, request
 
-app = Flask(__name__)
+HERE = Path(__file__).parent
 
-# Load trained model
-model_xgb = joblib.load("model_xgb.pkl")
+PERCENTAGES = ["ssc_percentage", "hsc_percentage", "degree_percentage", "emp_test_percentage", "mba_percent"]
+CHOICES = {
+    "gender": ["F", "M"],
+    "ssc_board": ["Central", "Others"],
+    "hsc_board": ["Central", "Others"],
+    "hsc_subject": ["Arts", "Commerce", "Science"],
+    "undergrad_degree": ["Comm&Mgmt", "Others", "Sci&Tech"],
+    "work_experience": ["No", "Yes"],
+    "specialisation": ["Mkt&Fin", "Mkt&HR"],
+}
+
+app = Flask(__name__, static_folder="docs", static_url_path="")
+model = joblib.load(HERE/"model_xgb.pkl")
 
 
-@app.route("/", methods=["GET", "POST"])
-def home():
+def as_row(student):
+    """
+    Turns one student into the 14 numbers the model was trained on.
 
-    prediction = None
-    probability = None
-    confidence = None
+    Every option has its own column with a 0 or a 1. The first option of each list has none:
+    it is what's left when all the others are 0.
+    """
+    row = {}
+    for name in PERCENTAGES:
+        row[name] = float(student[name])
+        if not 0 <= row[name] <= 100:
+            raise ValueError(f"{name} must be between 0 and 100")
 
-    if request.method == "POST":
+    for name, options in CHOICES.items():
+        if student[name] not in options:
+            raise ValueError(f"{name} must be one of: {', '.join(options)}")
+        for option in options[1:]:
+            row[f"{name}_{option}"] = int(student[name] == option)
 
-        gender_map = {
-            "F": 0,
-            "M": 1
-        }
+    # picking the columns by name fails loudly if one is missing
+    return pd.DataFrame([row])[model.feature_names_in_]
 
-        board_map = {
-            "Central": 0,
-            "Others": 1
-        }
 
-        subject_map = {
-            "Arts": 0,
-            "Commerce": 1,
-            "Science": 2
-        }
+@app.get("/")
+def page():
+    return app.send_static_file("index.html")
 
-        degree_map = {
-            "Comm&Mgmt": 0,
-            "Others": 1,
-            "Sci&Tech": 2
-        }
 
-        work_map = {
-            "No": 0,
-            "Yes": 1
-        }
-
-        specialisation_map = {
-            "Mkt&Fin": 0,
-            "Mkt&HR": 1
-        }
-
-        data = [[
-            gender_map[request.form["gender"]],
-            float(request.form["ssc_percentage"]),
-            board_map[request.form["ssc_board"]],
-            float(request.form["hsc_percentage"]),
-            board_map[request.form["hsc_board"]],
-            subject_map[request.form["hsc_subject"]],
-            float(request.form["degree_percentage"]),
-            degree_map[request.form["undergrad_degree"]],
-            work_map[request.form["work_experience"]],
-            float(request.form["emp_test_percentage"]),
-            specialisation_map[request.form["specialisation"]],
-            float(request.form["mba_percent"])
-        ]]
-
-        columns = [
-            "gender",
-            "ssc_percentage",
-            "ssc_board",
-            "hsc_percentage",
-            "hsc_board",
-            "hsc_subject",
-            "degree_percentage",
-            "undergrad_degree",
-            "work_experience",
-            "emp_test_percentage",
-            "specialisation",
-            "mba_percent"
-        ]
-
-        df = pd.DataFrame(data, columns=columns)
-        df = pd.get_dummies(df)
-        df = df.reindex(columns=model_xgb.feature_names_in_, fill_value=0)
-        pred = model_xgb.predict(df)[0]
-        probability = model_xgb.predict_proba(df)[0][1] * 100
-
-        prediction = "Placed ✅" if pred == 1 else "Not Placed ❌"
-
-        if probability >= 80:
-            confidence = "High"
-        elif probability >= 60:
-            confidence = "Medium"
-        else:
-            confidence = "Low"
-
-    return render_template(
-        "index.html",
-        prediction=prediction,
-        probability=probability,
-        confidence=confidence
-    )
+@app.post("/predict")
+def predict():
+    student = request.get_json(silent=True)
+    if not isinstance(student, dict):
+        return jsonify(error="send the student as JSON"), 400
+    try:
+        chance = float(model.predict_proba(as_row(student))[0, 1])
+    except KeyError as missing:
+        return jsonify(error=f"{missing.args[0]} is missing"), 400
+    except (TypeError, ValueError) as wrong:
+        return jsonify(error=str(wrong)), 400
+    return jsonify(placed=chance >= 0.5, chance=round(chance, 4))
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
